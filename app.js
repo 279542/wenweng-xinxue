@@ -112,6 +112,7 @@ const waitTap=()=>new Promise(r=>{advance=()=>{advance=null;r()}});
 $('#dialog .dlg-next').addEventListener('click',e=>{e.stopPropagation();if(advance)advance()});
 const dialog=$('#dialog'),dlgName=$('#dlgName'),dlgText=$('#dlgText');
 function say(name,text,{narr=false}={}){
+  window.WenwengDialogueReview?.begin(narr?'旁白':name,text);
   return new Promise(res=>{
     dialog.hidden=false;dialog.classList.toggle('narr',narr);dialog.classList.remove('done');
     dialog.style.animation='none';void dialog.offsetWidth;dialog.style.animation='';
@@ -122,7 +123,7 @@ function say(name,text,{narr=false}={}){
       if(i>=text.length)return finish();
       const c=text[i-1];timer=setTimeout(step,FAST?0:(/[，。？！、：；…—]/.test(c)?170:46));};
     if(RM||FAST)finish();else step();
-    advance=()=>{if(typing){finish();return}advance=null;Snd.play('tap');res()};
+    advance=()=>{if(typing){finish();return}advance=null;window.WenwengDialogueReview?.end();Snd.play('tap');res()};
   });
 }
 function hideDialog(){if(dialog.hidden)return;return anim(dialog,[{opacity:1},{opacity:0,transform:'translateY(8px)'}],{duration:220}).then(()=>{dialog.hidden=true;dialog.style.opacity='';dialog.style.transform=''})}
@@ -143,6 +144,7 @@ function placeBubble(b){
 }
 function placeBubbles(){liveBubbles.forEach(placeBubble)}
 function bubble(actor,who,text,o={}){
+  window.WenwengDialogueReview?.begin(who,text);
   liveBubbles.forEach(x=>{x.classList.add('fade');setTimeout(()=>x.remove(),400)});
   const b=document.createElement('div');b.className='bubble';
   b.innerHTML=`<span class="who">${who}</span>${text}`;b._actor=actor;b._dx=o.dx;b._dy=o.dy;
@@ -150,16 +152,17 @@ function bubble(actor,who,text,o={}){
   actor.classList.remove('talking');void actor.offsetWidth;actor.classList.add('talking');
   return b;
 }
-function clearBubbles(){liveBubbles.forEach(x=>{x.classList.add('fade');setTimeout(()=>x.remove(),400)});liveBubbles=[]}
+function clearBubbles(){window.WenwengDialogueReview?.end();liveBubbles.forEach(x=>{x.classList.add('fade');setTimeout(()=>x.remove(),400)});liveBubbles=[]}
 
 /* 选择 */
 const choiceEl=$('#choice');
 function choose(q,opts){
+  window.WenwengDialogueReview?.interaction();
   return new Promise(res=>{
     choiceEl.innerHTML=`<div class="choice-q">${q}</div><div class="choice-row">`+
       opts.map(o=>`<button class="opt ${o.cls||''}" data-k="${o.k}">${o.badge?`<i>${o.badge}</i>`:''}<b>${o.label}</b>${o.sub?`<span>${o.sub}</span>`:''}</button>`).join('')+'</div>';
     choiceEl.hidden=false;choiceEl.style.animation='none';void choiceEl.offsetWidth;choiceEl.style.animation='';
-    choiceEl.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();Snd.play('tap');choiceEl.hidden=true;res(b.dataset.k)},{once:true}));
+    choiceEl.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();window.WenwengDialogueReview?.end();Snd.play('tap');choiceEl.hidden=true;res(b.dataset.k)},{once:true}));
   });
 }
 const tapOn=el=>new Promise(r=>{const h=e=>{e.stopPropagation();el.removeEventListener('click',h);Snd.play('tap');r(e)};el.addEventListener('click',h)});
@@ -209,7 +212,8 @@ async function cover(){
   const btn=$('#btnStart'),ld=$('#loader');
   if(!RM)setTimeout(()=>{if(!$('#cover').hidden)window.WenwengAssets.warm('intro-logo.gif')},1200);
   btn.disabled=false;ld.classList.add('done');
-  await tapOn(btn);Snd.init();Snd.play('motif');
+  window.WenwengNav?.visit('cover:cover',()=>{location.href=location.pathname});
+  await tapOn(btn);window.WenwengNav?.suspend();Snd.init();Snd.play('motif');
   await window.WenwengAssets.ensure('bg-study.webp');
   window.WenwengAssets.warm('bg-enrollment-v2.webp');
   for(let i=1;i<=6;i++)window.WenwengAssets.warm(`xm-orange-walk-${String(i).padStart(2,'0')}.webp`);
@@ -217,6 +221,7 @@ async function cover(){
   await anim(cv,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.06)'}],{duration:900,easing:'ease-in'});
   cv.hidden=true;
   await playLogoIntro();
+  await showEducationQuote();
 }
 
 /* 回忆镜头三则 */
@@ -302,8 +307,10 @@ async function playSevenDayMemory(){
   for(let i=0;i<steps.length;i++){
     if(i===1)await window.WenwengAssets.ensure('bg-classroom-v2.webp');
     scene.dataset.part=String(i);text.textContent=steps[i][0];btn.textContent=steps[i][1];
+    window.WenwengDialogueReview?.begin('小马翁 · 回忆',steps[i][0]);
     if(i===2){horse.src='assets/xm-orange-sad.webp';Snd.play('low')}
     await tapOn(btn);
+    window.WenwengDialogueReview?.end();
     if(i<2){Snd.play('page');await sleep(220)}
   }
   scene.classList.add('is-leaving');await sleep(350);scene.remove();
@@ -320,10 +327,11 @@ async function prologue(){
   await hideDialog();
   const posters=[...document.querySelectorAll('.poster')];const done=new Set();
   while(done.size<3){
+    window.WenwengDialogueReview?.interaction();
     hint('点墙上的告示，看看他走过的弯路',`${done.size}/3`);mark('posters-'+done.size);
     posters.forEach(p=>p.classList.toggle('is-hot',!done.has(p.dataset.poster)));
     const n=await new Promise(r=>{const hs=posters.filter(p=>!done.has(p.dataset.poster)).map(p=>{const h=e=>{e.stopPropagation();hs.forEach(([q,f])=>q.removeEventListener('click',f));Snd.play('tap');r(p.dataset.poster)};p.addEventListener('click',h);return[p,h]})});
-    hint(null);posters.forEach(p=>p.classList.remove('is-hot'));
+    window.WenwengDialogueReview?.end();hint(null);posters.forEach(p=>p.classList.remove('is-hot'));
     const p=posters.find(q=>q.dataset.poster===n);
     await anim(p,[{transform:'scale(1)'},{transform:'scale(1.06)'}],{duration:220});
     await playShot(+n);
@@ -401,10 +409,11 @@ async function street(){
   const LINES={甲:'办学的事，得花多少心思？',乙:'听说有人去京师学习了，回来能做什么？'};
   const heard=new Set();
   while(heard.size<2){
+    window.WenwengDialogueReview?.interaction();
     hint('点路人，听听他们在议论什么',`${heard.size}/2`);mark('passers-'+heard.size);
     [pA,pB].forEach(p=>p.classList.toggle('is-hot',!heard.has(p.dataset.who)));
     const p=await new Promise(r=>{const hs=[pA,pB].filter(p=>!heard.has(p.dataset.who)).map(p=>{const h=e=>{e.stopPropagation();hs.forEach(([q,f])=>q.removeEventListener('click',f));r(p)};p.addEventListener('click',h);return[p,h]})});
-    p.classList.remove('is-hot');heard.add(p.dataset.who);
+    window.WenwengDialogueReview?.end();p.classList.remove('is-hot');heard.add(p.dataset.who);
     bubble(p,'路人'+p.dataset.who,LINES[p.dataset.who],{dy:.04});
     setProgress(56+heard.size*6);
     // 对白由观众主动推进，不因计时过短而消失。
@@ -478,7 +487,19 @@ async function gateShot(){
   await say('','石室门前，有人正迎了出来。',{narr:true});
   await hideDialog();
   setProgress(100);
+  showGateEnd();
+}
+
+// 第一幕收尾是完整可操作的返回落点；重入时销毁已离开的后续场景。
+function showGateEnd(){
+  const later=stage.querySelector('.story-next');
+  if(later){later.hidden=true;later.replaceChildren()}
+  dialog.hidden=true;hint(null);choiceEl.hidden=true;
+  stage.dataset.scene='street';setSet('street',{x:.5,y:.72});
+  camSet({s:1.46,fx:.516,fy:.6,sy:.36});
+  setChapter('第一幕 · 石室门前');topbar.classList.add('on');setProgress(100);
   $('#endcard').hidden=false;mark('end');
+  window.WenwengNav?.visit('gate:end',showGateEnd);
 }
 
 $('#btnReplay').addEventListener('click',e=>{e.stopPropagation();location.href=location.pathname});
@@ -497,6 +518,179 @@ function playLogoIntro(){
  });
 }
 
+/* 官方讲话摘句：至少展示五秒，之后由观众主动继续。 */
+function showEducationQuote(){
+ return new Promise(resolve=>{
+  const page=document.createElement('section');page.className='education-quote';page.setAttribute('aria-label','教育寄语');
+  page.innerHTML=`<div class="education-quote-scene" aria-hidden="true"></div><div class="education-quote-content"><div class="education-quote-label"><i></i>清风 · 育人<i></i></div><div class="education-quote-mark" aria-hidden="true">“</div><blockquote>要加强新时代廉洁文化建设，<br>提高廉洁教育的针对性和有效性，<br>大力营造崇廉拒腐、<br>尚俭戒奢的社会环境。</blockquote><div class="education-quote-divider" aria-hidden="true"><i></i><b></b><i></i></div><p class="education-quote-author">习近平</p><p class="education-quote-source">《以更高标准、更实举措推进<br>全面从严治党》讲话节选 · 2026年1月</p></div><button type="button" disabled>请稍候</button>`;
+  stage.appendChild(page);
+  window.WenwengNav?.visit('cover:quote',()=>{
+   window.WenwengPrologueCancel?.();window.WenwengStreetCancel?.();
+   return showEducationQuote().then(()=>startPrologueMachine());
+  });
+  const button=page.querySelector('button');
+  const timer=setTimeout(()=>{button.disabled=false;button.textContent='继续故事 →'},FAST?40:5000);
+  button.onclick=e=>{e.stopPropagation();if(button.disabled)return;clearTimeout(timer);window.WenwengNav?.suspend();page.remove();resolve()};
+ });
+}
+
+// 可重入的序幕：每个交互节点保存告示进度，返回时重建画面与操作。
+function startPrologueMachine(){
+ let serial=0;
+ const posters=[...document.querySelectorAll('.poster')], past=$('#xmPast');
+ const clone=s=>JSON.parse(JSON.stringify(s));
+ function cancel(){serial++;advance=null;posters.forEach(p=>p.onclick=null);$('#btnReboot').onclick=null;}
+ window.WenwengPrologueCancel=cancel;
+ function showDialogue(name,text,next,narr=false){
+  dialog.hidden=false;dialog.classList.toggle('narr',narr);dialog.classList.add('done');dlgName.textContent=narr?'':name;dlgText.textContent=text;
+  const ticket=serial;advance=()=>{if(ticket!==serial)return;advance=null;next()};
+ }
+ function render(input){
+  cancel();window.WenwengStreetCancel?.();const ticket=serial;const s=clone(input);
+  const next=(phase,extra={})=>{if(ticket===serial)render({...s,...extra,phase})};
+  const memory=stage.querySelector('.memory-seven');if(memory)memory.remove();
+  $('#shot').hidden=true;$('#notice').hidden=true;$('#endcard').hidden=true;$('#titleCard').hidden=true;dialog.hidden=true;choiceEl.hidden=true;hint(null);clearBubbles();
+  const later=stage.querySelector('.story-next');if(later){later.hidden=true;later.replaceChildren()}
+  stage.classList.remove('greyed');$('#xm').classList.remove('in','walking','ghosting','shake','hop','right');stage.dataset.scene='study';setSet('study',{x:1,y:.35});camSet({s:1});topbar.classList.add('on');setChapter('序 · 上一世');
+  past.querySelector('img').src=s.phase==='regret'||s.phase==='notice'?'assets/xm-orange-sad.webp':'assets/xm-orange-idle.webp';
+  past.getAnimations().forEach(a=>a.cancel());
+  posters.forEach(p=>{p.classList.toggle('done',s.done.includes(p.dataset.poster));p.classList.remove('is-hot');p.style.transform=''});
+  setProgress(6+s.done.length*9);
+  if(s.phase==='posters'&&s.done.length===3){next('regret');return}
+  const key='intro:'+s.phase+':'+s.done.join('')+(s.n||'');
+  window.WenwengNav?.visit(key,()=>render(s));
+  if(s.phase==='opening'){
+   mark('prologue');showDialogue('','上一世，小马翁忙着找捷径，却没把书读明白。',()=>next('posters'),true);return;
+  }
+  if(s.phase==='posters'){
+   hint('点墙上的告示，看看他走过的弯路',`${s.done.length}/3`);mark('posters-'+s.done.length);
+   posters.filter(p=>!s.done.includes(p.dataset.poster)).forEach(p=>{p.classList.add('is-hot');p.onclick=e=>{e.stopPropagation();Snd.play('tap');let n=p.dataset.poster;next(n==='1'?'memory0':'shot-before',{n})}});return;
+  }
+  if(s.phase.startsWith('memory')){
+   const i=Number(s.phase.slice(-1));window.WenwengAssets.warm('bg-enrollment-v2.webp');window.WenwengAssets.warm('bg-classroom-v2.webp');
+   const scene=document.createElement('section');scene.className='memory-seven';scene.setAttribute('aria-label','七日速成的虚构回忆');scene.dataset.part=String(i);
+   scene.innerHTML=`<div class="memory-bg"></div><div class="memory-shade"></div><div class="memory-heading"><small>序 · 上一世　／　虚构回忆</small><strong>七日速成</strong></div><div class="memory-poster"><b>七日速成</b><span>名师亲授 · 限时报名</span></div><div class="memory-days">课程进行中<br><b>第一天 → 第六天</b></div><div class="memory-notice"><b>停课告示</b><span>第七天，课堂空了。<br>承诺没有兑现。</span></div><img class="memory-horse" src="assets/${i===2?'xm-orange-sad.webp':'xm-orange-idle.webp'}" alt="小马翁"><div class="memory-dialog"><small>小马翁 · 回忆</small><p></p><button type="button"></button></div>`;
+   const steps=[['七天就能学会？听起来真有这么容易。','报名入学'],['一天又一天过去，我等着那条许诺的捷径。','走到第七天'],['人不见了，课也停了……原来我只顾着相信承诺。','回到书房']];
+   scene.querySelector('p').textContent=steps[i][0];const btn=scene.querySelector('button');btn.textContent=steps[i][1];stage.appendChild(scene);mark('shot-1');
+   btn.onclick=e=>{e.stopPropagation();Snd.play('page');if(i<2)next('memory'+(i+1));else next('posters',{done:[...s.done,'1'],n:undefined})};return;
+  }
+  if(s.phase==='shot-before'||s.phase==='shot-after'){
+   const shot=$('#shot'),frame=$('#shotFrame'),cap=$('#shotCap'),act=$('#shotAct'),item=SHOTS[s.n];
+   shot.hidden=false;shot.classList.remove('out');frame.innerHTML=`<div class="shot-tag">${item.tag}</div>`+item.html;cap.style.opacity='';cap.textContent=s.phase==='shot-before'?item.before:item.after;act.innerHTML='';mark('shot-'+s.n);
+   const button=document.createElement('button');button.className='shot-btn';button.textContent=s.phase==='shot-before'?item.btn:'继续';act.appendChild(button);
+   if(s.phase==='shot-after'){
+    if(s.n==='2'){const rods=frame.querySelectorAll('.sc-rod');rods[0].style.left='0%';rods[1].style.left='93%';frame.querySelector('.sc-paper').style.clipPath='inset(0 0% 0 0%)';frame.querySelector('.sc-q').style.opacity='1';frame.querySelector('.sc-q').style.transform='scale(1) rotate(8deg)'}
+    else frame.querySelector('.sc-gate').style.transform='rotateY(-112deg)';
+   }
+   button.onclick=async e=>{e.stopPropagation();if(ticket!==serial)return;button.disabled=true;
+    if(s.phase==='shot-before'){window.WenwengNav?.suspend();await item.play(frame);if(ticket===serial)next('shot-after')}
+    else next('posters',{done:[...s.done,s.n],n:undefined});};return;
+  }
+  if(s.phase==='regret'){
+   mark('regret');showDialogue('小马翁','钱花了不少，路怎么越走越绕？',()=>next('notice'));return;
+  }
+  if(s.phase==='notice'){
+   mark('notice');$('#notice').hidden=false;
+   $('#btnReboot').onclick=async e=>{e.stopPropagation();if(ticket!==serial)return;$('#btnReboot').onclick=null;window.WenwengNav?.suspend();setProgress(40);await rebirth();if(ticket===serial)startStreetMachine()};return;
+  }
+ }
+ (async()=>{mark('prologue');stage.dataset.scene='study';setSet('study',{x:1,y:.35});camSet({s:1.22,fx:.62,fy:.36});topbar.classList.add('on');setChapter('序 · 上一世');setProgress(6);camTo({s:1},3200,'cubic-bezier(.4,0,.2,1)');await titleCard({sub:'很多年以后 · 一间旧书房',main:'上一世',seal:'序',note:'本作为架空互动剧情'},2000);render({phase:'opening',done:[]})})().catch(console.error);
+}
+
+/* Reversible street sequence. Insert inside app.js's existing closure. */
+function startStreetMachine(){
+  window.WenwengStreetCancel?.();window.WenwengPrologueCancel?.();
+  const xm=$('#xm'), pA=$('#pA'), pB=$('#pB'), pC=$('#pC'), ww=$('#ww');
+  const actors=[pA,pB,pC], walkFrames=[...xm.querySelectorAll('.xm-walk img')];
+  const lines={甲:'办学的事，得花多少心思？',乙:'听说有人去京师学习了，回来能做什么？'};
+  let generation=0,typingTimer=0;
+  const cp=s=>({step:s.step,heard:[...(s.heard||[])],who:s.who||''});
+  function clearInteraction(){
+    ++generation; clearTimeout(typingTimer);advance=null; [pA,pB,pC].forEach(p=>{p.onclick=null;p.classList.remove('is-hot','talking')});
+    choiceEl.hidden=true;dialog.hidden=true;hint(null);clearBubbles();
+  }
+  function scene(gate=false){
+    $('#endcard').hidden=true;stage.dataset.scene='street';setSet('street',{x:.5,y:.72});
+    stage.classList.remove('greyed');xm.classList.remove('ghosting','shake','walking','hop','right');
+    xm.classList.add('in');xm.querySelector('.xm-still').src='assets/xm-orange-idle.webp';
+    [pA,pB,pC].forEach(p=>{p.classList.remove('in','dim','is-hot','talking');p.style.opacity='';p.style.transform=''});
+    pA.style.left='20%';pB.style.left='80%';pC.style.left='69%';
+    ww.classList.remove('in');$('#gateGlow').classList.remove('on');
+    setChapter('第一幕 · 石室门前');topbar.classList.add('on');
+    if(gate){xm.classList.add('right');Object.assign(xm.style,{left:'39%',bottom:'17%',height:'12.5%'});camSet({s:1.46,fx:.516,fy:.6,sy:.36});ww.classList.add('in');$('#gateGlow').classList.add('on');setProgress(94)}
+    else{Object.assign(xm.style,{left:'56%',bottom:'23%',height:'20%'});camSet({s:1.06,fx:.52,fy:.58,sy:.5});setProgress(46)}
+  }
+  function speak(who,text,next,narr=false){
+    dialog.hidden=false;dialog.classList.toggle('narr',narr);dialog.classList.remove('done');dialog.style.opacity='';dialog.style.transform='';
+    dlgName.textContent=narr?'':who;dlgText.textContent='';const token=generation;let i=0,typing=true;
+    const finish=()=>{clearTimeout(typingTimer);typing=false;dlgText.textContent=text;dialog.classList.add('done')};
+    const step=()=>{if(token!==generation)return;dlgText.textContent=text.slice(0,++i);if(i>=text.length){finish();return}typingTimer=setTimeout(step,/[，。？！、：；…—]/.test(text[i-1])?170:46)};
+    if(RM||FAST)finish();else step();
+    advance=()=>{if(token!==generation)return;if(typing){finish();return}advance=null;Snd.play('tap');next()};
+  }
+
+  function options(question,items,handler){
+    choiceEl.innerHTML=`<div class="choice-q">${question}</div><div class="choice-row">`+items.map(o=>`<button class="opt ${o.cls||''}" data-k="${o.k}">${o.badge?`<i>${o.badge}</i>`:''}<b>${o.label}</b>${o.sub?`<span>${o.sub}</span>`:''}</button>`).join('')+'</div>';
+    choiceEl.hidden=false;const token=generation;
+    choiceEl.querySelectorAll('.opt').forEach(btn=>btn.onclick=e=>{e.stopPropagation();if(token!==generation)return;Snd.play('tap');handler(btn.dataset.k)});
+  }
+  function render(input){
+    window.WenwengStreetCancel?.();window.WenwengPrologueCancel?.();window.WenwengStreetCancel=clearInteraction;
+    const s=cp(input);clearInteraction();scene(s.step==='gate');const token=generation;
+    const go=(step,extra={})=>{if(token===generation)render({...s,...extra,step})};
+    const beforePeople=['arrive-narr','arrive-horse'].includes(s.step);
+    if(!beforePeople&&s.step!=='gate')actors.forEach(p=>p.classList.add('in'));
+    window.WenwengNav?.visit('street:'+JSON.stringify(s),()=>render(s));
+    switch(s.step){
+      case 'arrive-narr':mark('arrive');speak('','纸页翻过，小马翁站在了一条古蜀街口。前方门里，据说正在办学。',()=>go('arrive-horse'),true);break;
+      case 'arrive-horse':mark('arrive');speak('小马翁','这一次，我得先看清楚，再往前走。',()=>go('people'));break;
+      case 'people':
+        mark('passers-'+s.heard.length);setProgress(56+s.heard.length*6);
+        hint('点路人，听听他们在议论什么',`${s.heard.length}/2`);
+        [pA,pB].forEach(p=>{const can=!s.heard.includes(p.dataset.who);p.classList.toggle('is-hot',can);p.onclick=can?e=>{e.stopPropagation();go('person-line',{who:p.dataset.who})}:null});break;
+      case 'person-line':{
+        const person=s.who==='甲'?pA:pB;bubble(person,'路人'+s.who,lines[s.who],{dy:.04});setProgress(56+(s.heard.length+1)*6);hint('读完后轻触空白处继续');
+        advance=()=>{if(token!==generation)return;const heard=[...s.heard,s.who];go(heard.length===2?'person-c':'people',{heard,who:''})};break;
+      }
+      case 'person-c':mark('passer-c');bubble(pC,'路人丙','这么多人议论，不如进去问问。',{dy:.05});hint('轻触画面继续');advance=()=>go('choice');break;
+      case 'choice':mark('choice');setProgress(72);options('小马翁要怎么做？',[{k:'a',label:'跟着议论',sub:'先凑个热闹，听大家怎么说',badge:'甲'},{k:'b',label:'上前了解',sub:'走到门前，问个明白',badge:'乙',cls:'main'}],k=>go(k==='a'?'branch-narr':'branch-b'));break;
+      case 'branch-narr':case 'branch-horse':
+        mark('choice-a');stage.classList.add('greyed');xm.classList.add('ghosting');xm.querySelector('.xm-still').src='assets/xm-orange-thinking.webp';actors.forEach(p=>p.classList.add('dim'));
+        if(s.step==='branch-narr')speak('','小马翁跟着说了几句，越说越像上一世——只凭几句传言，就想下结论。',()=>go('branch-horse'),true);
+        else speak('小马翁','等等，我连门都没进，听到的都只是半句话。',()=>go('rechoice'));break;
+      case 'rechoice':options('换个做法',[{k:'b',label:'上前了解',cls:'main single'}],()=>go('branch-b'));break;
+      case 'branch-b':mark('choice-b');setProgress(84);xm.querySelector('.xm-still').src='assets/xm-orange-thinking.webp';speak('小马翁','这次我先不急着下结论，问明白再说。',()=>transitionGate(s,token));break;
+      case 'gate':mark('gate-arrive');speak('','石室门前，有人正迎了出来。',()=>{if(token!==generation)return;clearInteraction();showGateEnd()},true);break;
+    }
+  }
+  async function transitionGate(s,token){
+    window.WenwengNav?.suspend();dialog.hidden=true;advance=null;Snd.play('whoosh');
+    xm.querySelector('.xm-still').src='assets/xm-orange-idle.webp';
+    xm.classList.toggle('walk-unavailable',!walkFrames.every(img=>img.complete&&img.naturalWidth>0));xm.classList.add('walking');
+    await Promise.all([
+      anim(pA,[{left:'20%',opacity:1},{left:'2%',opacity:0}],{duration:900}),
+      anim(pB,[{left:'80%',opacity:1},{left:'98%',opacity:0}],{duration:900}),
+      anim(pC,[{left:'69%'},{left:'82%'}],{duration:900}),
+      anim(xm,[{left:'56%',bottom:'23%'},{left:'64%',bottom:'25%'}],{duration:900,easing:'linear'})]);
+    if(token!==generation)return;
+    const wipe=$('#wipe');await anim(wipe,[{clipPath:'inset(0 0 0 100%)'},{clipPath:'inset(0 0 0 0%)'}],{duration:520,easing:'cubic-bezier(.7,0,.3,1)'});
+    if(token!==generation)return;scene(true);
+    await anim(wipe,[{clipPath:'inset(0 0 0 0)'},{clipPath:'inset(0 100% 0 0)'}],{duration:620,easing:'cubic-bezier(.7,0,.3,1)'});
+    if(token===generation)render({...s,step:'gate'});
+  }
+  async function entrance(){
+    window.WenwengNav?.suspend();mark('street');spawnLeaves();walkFrames.forEach(img=>{img.loading='eager'});setProgress(46);
+    await camTo({s:1},1800,'cubic-bezier(.45,0,.2,1)');Snd.play('chime');
+    await titleCard({sub:'西汉 · 蜀郡成都',main:'石室门前',seal:'第一幕',note:'街景与人物造型为美术演绎'},2300);
+    topbar.classList.add('on');await camTo({s:1.06,fx:.52,fy:.58,sy:.5},2200,'cubic-bezier(.25,.1,.25,1)');
+    xm.classList.toggle('walk-unavailable',!walkFrames.every(img=>img.complete&&img.naturalWidth>0));
+    Object.assign(xm.style,{left:'-14%',bottom:'23%'});xm.classList.add('in','walking');
+    await anim(xm,[{left:'-14%'},{left:'56%'}],{duration:2600,easing:'cubic-bezier(.25,.1,.35,1)'});
+    xm.classList.remove('walking');render({step:'arrive-narr',heard:[]});
+  }
+  entrance().catch(error=>console.error('第一幕启动失败',error));
+}
+
 /* —— 启动 —— */
 async function main(){
   layout();
@@ -510,8 +704,7 @@ async function main(){
   }
   setSet('study',{x:1,y:.35});
   await cover();
-  await prologue();
-  await street();
+  startPrologueMachine();
 }
 main();
 window.__wx={Snd,layout,camState:()=>camState};

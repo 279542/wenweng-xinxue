@@ -232,7 +232,7 @@ img{-webkit-user-drag:none}
 .cover-xm img{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 6px #0005)}
 @keyframes coverXm{from{opacity:0;transform:translateX(-50%) translateY(12px)}}
 .cover-head{position:absolute;right:8%;top:calc(46px + var(--safe-t));display:flex;flex-direction:column;align-items:center;z-index:3}
-.cover-eyebrow{writing-mode:vertical-rl;position:absolute;right:calc(100% + 14px);top:6px;font-size:12px;letter-spacing:.42em;color:#e9d3ae;opacity:.85;
+.cover-eyebrow{writing-mode:vertical-rl;text-orientation:upright;position:absolute;right:calc(100% + 14px);top:6px;font-size:12px;letter-spacing:.42em;color:#e9d3ae;opacity:.85;
   animation:fadeUp 1s .9s both}
 .cover-title{margin:0;writing-mode:vertical-rl;font-family:var(--kai);font-weight:400;font-size:clamp(46px,14.5vw,62px);line-height:1;
   letter-spacing:.12em;color:#fbf1dc;text-shadow:0 2px 0 #0004,0 0 24px #0008}
@@ -242,7 +242,7 @@ img{-webkit-user-drag:none}
 .cover-title span:nth-child(3){animation-delay:.45s,2.12s}.cover-title span:nth-child(4){animation-delay:.6s,2.28s}.cover-title span:nth-child(5){animation-delay:.75s,2.44s}
 @keyframes ink{from{opacity:0;filter:blur(8px);transform:translateY(-10px) scale(1.15)}}
 @keyframes title-glint{0%,100%{text-shadow:0 2px 0 #0004,0 0 24px #0008}45%{text-shadow:0 0 3px #fff,0 0 14px #fff8,0 2px 0 #0004}}
-.cover-seal{margin-top:14px;font-family:var(--kai);font-size:15px;color:#fff1de;background:var(--red);padding:8px 5px;writing-mode:vertical-rl;
+.cover-seal{margin-top:14px;font-family:var(--kai);font-size:15px;color:#fff1de;background:var(--red);padding:8px 5px;writing-mode:vertical-rl;text-orientation:upright;
   letter-spacing:.2em;border-radius:3px;box-shadow:inset 0 0 0 2px #fff2,0 4px 10px #0005;animation:stampIn2 .5s 1.2s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes stampIn2{from{opacity:0;transform:scale(2) rotate(-8deg)}}
 .cover-foot{position:absolute;left:0;right:0;bottom:0;padding:70px 24px calc(26px + var(--safe-b));text-align:center;z-index:3;
@@ -621,3 +621,56 @@ img{-webkit-user-drag:none}
 .credits-tip{flex:none;text-align:center;color:#8b6d51;font-size:11px;line-height:1.4;padding:2px 0;background:#f4e6cf}
 
 .logo-intro-loading{position:absolute;bottom:calc(14px + var(--safe-b));margin:0;padding:7px 12px;background:#422f22b8;color:#fff8eb;border-radius:16px;font-size:13px}
+
+
+/* 本地审核稿：所打包的 Noto Serif SC 以 SIL OFL 1.1 分发，见 fonts 内许可。 */
+@font-face{font-family:WenwengNotoSerif;src:url('fonts/NotoSerifSC-subset.woff2?v=name-20261124') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{--kai:WenwengNotoSerif,serif;--song:WenwengNotoSerif,serif;--sans:WenwengNotoSerif,serif}
+.cover-title{font-weight:700;letter-spacing:.02em}
+.education-quote{position:absolute;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#f7edd9,#e9d6b5);color:#38271d;padding:28px 30px 90px;text-align:center}
+.education-quote-inner{width:100%;max-width:360px;border-top:1px solid #bd9770;border-bottom:1px solid #bd9770;padding:30px 10px}
+.education-quote-kicker{font:600 14px var(--song);letter-spacing:.4em;color:#a13b2c}
+.education-quote-rule{width:36px;height:2px;margin:20px auto;background:#ab5540}
+.education-quote blockquote{margin:0;font:700 clamp(23px,6vw,30px)/1.8 var(--song);letter-spacing:.06em;color:#3d2d22}
+.education-quote p{margin:15px 0 0;font:15px/1.7 var(--song)}
+.education-quote .education-quote-source{font:12px/1.6 var(--sans);color:#725b46}
+.education-quote a{display:inline-block;margin-top:12px;color:#87503d;font:12px/1.5 var(--sans)}
+.education-quote button{position:absolute;left:50%;bottom:calc(34px + var(--safe-b));transform:translateX(-50%);min-height:44px;min-width:144px;border-radius:3px;padding:8px 14px;background:#a23b2c;color:#fff7e9;font:600 15px var(--song)}
+.education-quote button:disabled{background:#b6a38d;color:#fff7e9}
+.act-final p{font-size:13px;line-height:1.7}
+@media(max-height:660px){.education-quote-inner{padding:20px 8px}.education-quote blockquote{font-size:22px}.education-quote{padding-bottom:76px}.act-final p{font-size:12px;line-height:1.5}}
+
+/* 结语优先保证手机阅读对比度。 */
+.act-final{background:#f8ecd9f5}.act-final p{color:#523c2e;font-size:14px}
+@media(max-height:660px){.act-final p{font-size:13px}}
+
+/* 廉洁教育寄语：复用书房背景，静态构图以减轻手机负担。 */
+.education-quote{display:flex;align-items:stretch;justify-content:center;padding:0;background:#f2e4c9;color:#3c2b20;overflow:hidden}
+.education-quote-scene{position:absolute;inset:0;background:linear-gradient(180deg,rgba(38,27,18,.36) 0%,rgba(49,34,20,.25) 21%,#f2e4c9 49%,#f2e4c9 100%),url("assets/bg-study.webp") center top / cover no-repeat}
+.education-quote-content{position:absolute;z-index:1;left:7%;right:7%;top:30%;bottom:17%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.education-quote-label{display:flex;align-items:center;gap:10px;color:#9d3f30;font:600 12px/1.4 var(--song);letter-spacing:.24em}.education-quote-label i{display:block;width:22px;height:1px;background:#bc8062}
+.education-quote-mark{height:40px;margin:11px 0 -4px;color:#aa4c38;font:700 54px/1 var(--song)}
+.education-quote blockquote{margin:0;color:#35261d;font:700 clamp(16px,2.3vh,22px)/1.95 var(--song);letter-spacing:0;white-space:nowrap}
+.education-quote-divider{display:flex;align-items:center;gap:8px;margin:18px 0 5px}.education-quote-divider i{width:32px;height:1px;background:#c5a27d}.education-quote-divider b{width:5px;height:5px;transform:rotate(45deg);background:#ab6048}
+.education-quote .education-quote-author{font:600 16px/1.4 var(--song);letter-spacing:.18em;color:#50382a;margin:5px 0 0}
+.education-quote .education-quote-source{font:12px/1.6 var(--song);color:#765a42;margin:9px 0 0}
+.education-quote button{z-index:2;bottom:calc(28px + var(--safe-b));min-width:168px;min-height:46px;border:1px solid #762e24;border-radius:3px;background:#a23b2c;color:#fff7e9;box-shadow:inset 0 0 0 3px #ffffff26,0 4px 10px #5b2e1c25;font:600 15px var(--song)}
+.education-quote button:disabled{background:#af9a80;color:#fff8ea;border-color:#9f886e;box-shadow:none}
+@media(max-height:660px){.education-quote-content{top:25%;bottom:16%}.education-quote-mark{font-size:43px;height:31px;margin:5px 0 0}.education-quote blockquote{font-size:17px;line-height:1.8}.education-quote-divider{margin:9px 0 2px}.education-quote .education-quote-source{font-size:11px;margin-top:5px}.education-quote button{bottom:calc(14px + var(--safe-b))}}
+
+/* 制作人员：保留用户确认的裁剪画面，名单使用真实文字，避免图片放大模糊。 */
+.credits-art{border:0;background:transparent;color:#403027}
+.credits-sheet{position:relative;display:block;flex:none;width:min(100%,calc((100dvh - 112px) * .6911));aspect-ratio:396/573;container-type:inline-size;overflow:hidden}
+.credits-sheet>img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:fill!important}
+.credits-copy{position:absolute;inset:0;display:block;text-align:center;font-family:var(--song)}
+.credits-copy:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#f5e6cf 0%,#f5e6cf 84%,rgba(245,230,207,0) 94%);pointer-events:none}
+.credits-overline,.credits-heading,.credits-rule,.credits-roster,.credits-producer{position:absolute;z-index:1;left:0;right:0}
+.credits-overline{top:3%;font-size:11px;font-size:3cqw;color:#806958;letter-spacing:.08em}
+.credits-heading{top:10%;font-size:25px;font-size:6.8cqw;letter-spacing:.28em;padding-left:.28em;color:#422e25;font-weight:600}
+.credits-rule{top:24%;display:flex;justify-content:center;align-items:center;gap:3%;padding:0 18%}.credits-rule i{flex:1;height:1px;background:#ad815b}.credits-rule b{width:1.7cqw;height:1.7cqw;border:1px solid #aa6950;transform:rotate(45deg)}
+.credits-roster{top:29%;height:43%;left:6%;right:6%;display:grid;grid-template-rows:1.1fr 1fr 1.15fr;text-align:left;align-items:center}
+.credits-row{display:grid;grid-template-columns:31% 69%;align-items:center;min-width:0}
+.credits-role{display:block;color:#a34d39;font-size:14px;font-size:3.8cqw;text-align:center;line-height:1.4;padding-right:7%;border-right:1px solid #be9572}
+.credits-names{display:block;padding-left:9%;font-weight:600;color:#3d2b23;font-size:14px;font-size:3.75cqw;line-height:1.65;white-space:nowrap;letter-spacing:0}
+.credits-producer{top:76%;display:flex;flex-direction:column;align-items:center;gap:2cqw}.credits-producer span{color:#a34d39;font-size:14px;font-size:3.7cqw;letter-spacing:.16em}.credits-producer strong{font-size:14px;font-size:3.8cqw;color:#3d2b23;white-space:nowrap;font-weight:700}
+.credits-art.zoomed .credits-sheet{width:150%;max-width:none;margin:auto}.credits-art.zoomed .credits-sheet>img{width:100%!important;height:100%!important}

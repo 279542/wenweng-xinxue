@@ -24,8 +24,8 @@ const scenes={
 };
 function button(text,action,secondary=false){return `<button type="button" class="next-action${secondary?' secondary':''}" data-action="${action}">${text}</button>`}
 function render(id){
- if(id==='return' && window.WenwengTheatre){stopGame();window.WenwengTheatre.actFive({layer,showFacts,render});return;}
- stopGame();const s=scenes[id];if(!s)return;layer.hidden=false;layer.dataset.scene=id;layer.dataset.background=s.bg;
+ if(id==='return' && window.WenwengTheatre){window.WenwengDialogueReview?.end();stopGame();window.WenwengTheatre.actFive({layer,showFacts,render});return;}
+ stopGame();const s=scenes[id];if(!s)return;window.WenwengDialogueReview?.end();if(s.kind==='gameIntro'||s.kind==='gameResult')window.WenwengDialogueReview?.interaction();layer.hidden=false;layer.dataset.scene=id;layer.dataset.background=s.bg;
  const image=id==='choice'||id==='realize'?'xm-orange-thinking.webp':'xm-orange-idle.webp';
  const portrait=s.portrait?(s.portrait==='wenweng'?'<img class="next-merchant next-wenweng" src="assets/wenweng-illustration-candidate.webp" alt="文翁形象演绎">':'<img class="next-merchant" src="assets/xiangshen-candidate.webp" alt="虚构乡绅">'):'';
  let controls='';if(s.kind==='choice')controls=button('按出价安排','price',true)+button('让求学机会更公平','fair');
@@ -35,13 +35,15 @@ function render(id){
  else if(s.kind==='ending')controls=button('重新体验','restart')+button('查看史实说明','facts',true);
  else controls=button(s.button,'next');
  layer.innerHTML=`<div class="next-bg"></div><div class="next-vignette"></div><div class="next-leaves" aria-hidden="true"><i></i><i></i><i></i><i></i></div><header class="next-header"><span class="next-seal">码上<br>清廉</span><span>${s.chapter}</span><button type="button" class="next-facts" data-action="facts" aria-label="查看史实与演绎说明">史</button></header><div class="next-progress"><i style="width:${Math.round((Object.keys(scenes).indexOf(id)+1)/Object.keys(scenes).length*100)}%"></i></div><div class="next-actors">${portrait}<img class="next-xm" src="assets/${image}" alt="小马翁"></div><div class="next-card"><div class="next-speaker">${s.who}</div><p class="next-text">${s.text}</p><p class="next-note">${s.note}</p><div class="next-controls">${controls}</div></div>`;
+ if(s.kind==='gameIntro'||s.kind==='gameResult')window.WenwengNav?.visit('interlude:'+id,()=>render(id));
  layer.querySelectorAll('[data-action]').forEach(el=>el.addEventListener('click',()=>{const a=el.dataset.action;if(a==='next')render(s.next);else if(a==='price')render('reflectPrice');else if(a==='fair')render('reflectFair');else if(a==='skip')render('return');else if(a==='start')startGame();else if(a==='restart')location.href=location.pathname;else if(a==='facts')showFacts();else if(a==='finish-pack')finishPack()}));
  if(s.kind==='pack'){const selected=new Set();layer.querySelectorAll('[data-item]').forEach(el=>el.addEventListener('click',()=>{selected.add(el.dataset.item);el.setAttribute('aria-pressed','true');el.disabled=true;layer.querySelector('.pack-status').textContent='包裹：'+[...selected].join('、');}));layer._selected=selected;}
 }
 function finishPack(){const selected=layer._selected;if(selected.size<2){layer.querySelector('.pack-status').textContent='请先点选蜀刀和蜀布。';return}render('packed')}
 function showFacts(){const modal=document.createElement('div');modal.className='next-facts-overlay';modal.innerHTML='<div class="next-facts-card"><h2>史实与演绎</h2><p>赴京学习、节用赠物、成都兴学及循吏评价依据《汉书·循吏传》。小马翁、乡绅、人物对白和小游戏为创作演绎。</p><p>节省少府用度购置的蜀刀、蜀布由计吏带给京师博士；赴京学习的小吏，与后来成都学官的学生是不同群体。</p><p>“谨身帅先，居以廉平”是对吴公、文翁等循吏的共同评价。</p><button class="next-action" type="button">知道了</button></div>';layer.appendChild(modal);modal.querySelector('button').addEventListener('click',()=>modal.remove())}
 function stopGame(){run++;if(timer)clearInterval(timer);if(loop)cancelAnimationFrame(loop);if(gameKeyHandler)window.removeEventListener('keydown',gameKeyHandler);if(startGame.visibilityHandler)document.removeEventListener('visibilitychange',startGame.visibilityHandler);startGame.visibilityHandler=null;gameKeyHandler=null;timer=loop=null;tokens=[];}
-function startGame(){stopGame();const thisRun=run;lane=1;score=0;let elapsed=0,lastSpawn=0;layer.dataset.scene='game';layer.dataset.background='street';layer.innerHTML=`<div class="next-bg"></div><div class="next-vignette"></div><header class="next-header"><span class="next-seal">码上<br>清廉</span><span>第四幕 · 新学避雷局</span><button class="game-skip">跳过</button></header><p class="game-intro">接住书卷 +1 · 碰到诱惑 −1</p><div class="game-stats"><span>剩余 <b id="seconds">15</b> 秒</span><span>收获 <b id="score">0</b></span></div><div class="game-field"><img class="game-xm" src="assets/xm-orange-idle.webp" alt="小马翁"></div><div class="game-bottom"><p class="game-feedback" aria-live="polite">点击按钮或左右滑动，分数最低为 0</p><div><button class="game-move" data-lane="-1" aria-label="向左移动">← 向左</button><button class="game-move" data-lane="1" aria-label="向右移动">向右 →</button></div><small>小游戏是现代比喻，与史实无关</small></div>`;
+function startGame(){window.WenwengDialogueReview?.end();stopGame();const thisRun=run;lane=1;score=0;let elapsed=0,lastSpawn=0;layer.dataset.scene='game';layer.dataset.background='street';layer.innerHTML=`<div class="next-bg"></div><div class="next-vignette"></div><header class="next-header"><span class="next-seal">码上<br>清廉</span><span>第四幕 · 新学避雷局</span><button class="game-skip">跳过</button></header><p class="game-intro">接住书卷 +1 · 碰到诱惑 −1</p><div class="game-stats"><span>剩余 <b id="seconds">15</b> 秒</span><span>收获 <b id="score">0</b></span></div><div class="game-field"><img class="game-xm" src="assets/xm-orange-idle.webp" alt="小马翁"></div><div class="game-bottom"><p class="game-feedback" aria-live="polite">点击按钮或左右滑动，分数最低为 0</p><div><button class="game-move" data-lane="-1" aria-label="向左移动">← 向左</button><button class="game-move" data-lane="1" aria-label="向右移动">向右 →</button></div><small>小游戏是现代比喻，与史实无关</small></div>`;
+ window.WenwengNav?.visit('interlude:game',()=>startGame());
  const field=layer.querySelector('.game-field'),pony=layer.querySelector('.game-xm'),feedback=layer.querySelector('.game-feedback');const place=()=>{pony.style.left=(16+lane*34)+'%'};place();
  const move=step=>{lane=Math.max(0,Math.min(2,lane+step));place()};layer.querySelectorAll('[data-lane]').forEach(b=>b.onclick=()=>move(Number(b.dataset.lane)));let swipeX=null;field.addEventListener('pointerdown',e=>{swipeX=e.clientX});field.addEventListener('pointerup',e=>{if(swipeX!==null&&Math.abs(e.clientX-swipeX)>25)move(e.clientX>swipeX?1:-1);swipeX=null});gameKeyHandler=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}};window.addEventListener('keydown',gameKeyHandler);layer.querySelector('.game-skip').onclick=()=>render('return');
  // Hidden tabs do not consume play time. Both the countdown and tokens use the same visible-time clock.
@@ -52,7 +54,7 @@ function startGame(){stopGame();const thisRun=run;lane=1;score=0;let elapsed=0,l
 }
 scenes.gameResult={chapter:'第四幕 · 挑战完成',bg:'street',who:'小马翁',get text(){return `这次我收获了 ${score} 份学习用品。无论多少，都可以继续前行。`},note:'真正的学习，不靠速成与买名额。',next:'return',kind:'gameResult'};
 // “初见文翁”独立编排：保持场景连续，台词需用户主动推进。
-function startMeeting(){
+function startMeeting(startStep=0){
  stopGame();layer.hidden=false;layer.dataset.scene='meeting-cinema';layer.removeAttribute('data-background');
  // Start loading all six approved frames and the two portraits immediately.
  ['wenweng-illustration-candidate.webp','xm-orange-idle.webp','xm-orange-thinking.webp',...Array.from({length:6},(_,i)=>`xm-orange-walk-${String(i+1).padStart(2,'0')}.webp`)].forEach(name=>window.WenwengAssets.warm(name));
@@ -67,28 +69,50 @@ function startMeeting(){
  const idle=layer.querySelector('.meeting-idle'),wenweng=layer.querySelector('.meeting-wenweng');
  wenweng.addEventListener('error',()=>{wenweng.style.visibility='hidden'});
  idle.addEventListener('error',()=>{if(!idle.src.endsWith('/xm-orange-idle.webp'))idle.src='assets/xm-orange-idle.webp';else idle.style.visibility='hidden'});
- let cancelled=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const wait=ms=>new Promise(r=>setTimeout(r,reduced?20:ms));
- const dialog=(speaker,line,button='继续')=>new Promise(resolve=>{box.dataset.speaker=speaker.startsWith('文翁')?'wenweng':speaker==='小马翁'?'horse':'';name.textContent=speaker;text.textContent=line;advance.innerHTML=button+' <b>›</b>';dlg.hidden=false;dlg.classList.remove('arrive');void dlg.offsetWidth;dlg.classList.add('arrive');advance.onclick=e=>{e.stopPropagation();advance.onclick=null;dlg.hidden=true;box.dataset.speaker='';resolve()}});
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let generation=0;
+ const live=()=>layer.contains(box);
+ const steps=[
+  {type:'dialog',speaker:'旁白',line:'穿过热闹的街口，小马翁终于来到了石室门前。'},
+  {type:'enter'},
+  {type:'dialog',speaker:'小马翁',line:'请问……想在这里读书，要先准备多少银钱？'},
+  {type:'dialog',speaker:'文翁 · 形象演绎',line:'先不急着问价钱。不妨先想一想，为何而学。'},
+  {type:'dialog',speaker:'小马翁',line:'上一世，我总想着快一点、再快一点……结果书没读明白，路也走偏了。'},
+  {type:'book'},
+  {type:'dialog',speaker:'竹简',line:'先辨明白，再认真求学。',button:'合上竹简'},
+  {type:'dialog',speaker:'小马翁',line:'我明白了。先看清楚，再踏踏实实地学。',button:'继续故事'}
+ ];
  layer.querySelector('[data-meet=facts]').onclick=e=>{e.stopPropagation();showFacts()};
- (async()=>{
-  await wait(700);prompt.textContent='门前有人正在等候';prompt.classList.add('visible');await wait(1200);prompt.classList.remove('visible');
-  await dialog('旁白','穿过热闹的街口，小马翁终于来到了石室门前。');
-  enter.hidden=false;await new Promise(r=>{enter.onclick=e=>{e.stopPropagation();enter.hidden=true;r()}});
-  // If any frame is still loading, move the intact standing image instead of flickering between missing frames.
-  const walk=box.querySelector('.meeting-walk');
-  const walkReady=[...walk.querySelectorAll('img')].every(img=>img.complete&&img.naturalWidth>0);
-  if(!walkReady){idle.style.opacity='1';walk.style.opacity='0'}
-  box.classList.add('walking');await wait(2000);box.classList.remove('walking');box.classList.add('arrived');
-  idle.style.removeProperty('opacity');walk.style.removeProperty('opacity');
-  await wait(500);await dialog('小马翁','请问……想在这里读书，要先准备多少银钱？');
-  box.classList.add('wenweng-speaking');await dialog('文翁 · 形象演绎','先不急着问价钱。不妨先想一想，为何而学。');box.classList.remove('wenweng-speaking');
-  layer.querySelector('.meeting-idle').src='assets/xm-orange-thinking.webp';await dialog('小马翁','上一世，我总想着快一点、再快一点……结果书没读明白，路也走偏了。');
-  prompt.textContent='轻触竹简，看看文翁的提示';prompt.classList.add('visible');book.hidden=false;
-  await new Promise(r=>{book.onclick=e=>{e.stopPropagation();book.hidden=true;prompt.classList.remove('visible');r()}});
-  box.classList.add('book-open');await dialog('竹简','先辨明白，再认真求学。','合上竹简');box.classList.remove('book-open');
-  layer.querySelector('.meeting-idle').src='assets/xm-orange-idle.webp';await dialog('小马翁','我明白了。先看清楚，再踏踏实实地学。','继续故事');
-  await window.WenwengTheatre.actTwo({layer,showFacts,render});
- })();
+ function showStep(index){
+  if(!live())return;
+  const step=steps[index];if(!step)return;
+  const current=++generation;
+  box.classList.toggle('arrived',index>=2);
+  box.classList.toggle('wenweng-speaking',index===3);
+  box.classList.toggle('book-open',index===6);
+  box.classList.remove('walking');
+  idle.src='assets/'+(index>=4&&index<=6?'xm-orange-thinking.webp':'xm-orange-idle.webp');
+  dlg.hidden=true;enter.hidden=true;book.hidden=true;prompt.classList.remove('visible');
+  advance.onclick=enter.onclick=book.onclick=null;
+  window.WenwengNav?.visit('meeting:'+index,()=>startMeeting(index));
+  if(step.type==='dialog'){
+   box.dataset.speaker=step.speaker.startsWith('文翁')?'wenweng':step.speaker==='小马翁'?'horse':'';
+   name.textContent=step.speaker;text.textContent=step.line;
+   advance.innerHTML=(step.button||'继续')+' <b>›</b>';dlg.hidden=false;
+   dlg.classList.remove('arrive');void dlg.offsetWidth;dlg.classList.add('arrive');
+   advance.onclick=e=>{e.stopPropagation();if(!live()||current!==generation)return;if(index===steps.length-1){generation++;window.WenwengNav?.suspend();window.WenwengTheatre.actTwo({layer,showFacts,render});}else showStep(index+1)};
+  }else if(step.type==='enter'){
+   enter.hidden=false;enter.onclick=e=>{e.stopPropagation();if(!live()||current!==generation)return;enter.hidden=true;window.WenwengNav?.suspend();
+    const walk=box.querySelector('.meeting-walk');const ready=[...walk.querySelectorAll('img')].every(img=>img.complete&&img.naturalWidth>0);
+    if(!ready){idle.style.opacity='1';walk.style.opacity='0'}
+    box.classList.add('walking');setTimeout(()=>{if(!live()||current!==generation)return;idle.style.removeProperty('opacity');walk.style.removeProperty('opacity');showStep(index+1)},reduced?20:2000);
+   };
+  }else{
+   prompt.textContent='轻触竹简，看看文翁的提示';prompt.classList.add('visible');book.hidden=false;
+   book.onclick=e=>{e.stopPropagation();if(live()&&current===generation)showStep(index+1)};
+  }
+ }
+ showStep(startStep);
 }
 entry.addEventListener('click',e=>{e.stopPropagation();document.querySelector('#endcard').hidden=true;startMeeting()});
 if(new URLSearchParams(location.search).get('preview')==='meeting'){document.querySelector('#endcard').hidden=true;startMeeting()}

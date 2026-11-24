@@ -1,0 +1,6 @@
+.dialogue-review-button{position:absolute;z-index:110;top:calc(98px + var(--safe-t));left:12px;min-height:44px;padding:0 12px;border:1px solid #e8d2a8;border-radius:22px;background:#35251ce8;color:#fff6e5;font-size:13px;box-shadow:0 3px 10px #0004}
+.dialogue-review-button:focus-visible,.dialogue-review-card button:focus-visible{outline:2px solid #f7d77c;outline-offset:3px}
+.dialogue-review-overlay{position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;background:#21150ed9}
+.dialogue-review-card{width:min(100%,340px);max-height:78%;overflow:auto;padding:22px;background:#f8edda;color:#38271c;border:1px solid #b39570;border-radius:5px;box-shadow:0 12px 30px #0006}
+.dialogue-review-heading{font:16px var(--kai);letter-spacing:.13em;color:#99503b;border-bottom:1px solid #d2b791;padding-bottom:10px;margin-bottom:14px}
+.dialogue-review-card strong{font:15px var(--kai);color:#9e382b}.dialogue-review-card p{font:17px/1.7 var(--song);margin:12px 0 18px;white-space:pre-wrap}.dialogue-review-card small{display:block;font-size:12px;color:#806b58;margin-bottom:12px}.dialogue-review-card button{min-height:44px;padding:8px 16px;background:#9e382b;color:#fff5e6;border-radius:4px}

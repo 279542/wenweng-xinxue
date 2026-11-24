@@ -5,6 +5,7 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait=ms=>new Promise(r=>setTimeout(r,reduced()?30:ms));
 const frames=Array.from({length:6},(_,i)=>`<img src="assets/xm-orange-walk-${String(i+1).padStart(2,'0')}.webp" style="--frame:${i}" alt="">`).join('');
 function create(layer,chapter,bg,roles,showFacts){
+ const sound=document.getElementById('storySound');if(sound)sound.hidden=false;
  layer.hidden=false;layer.dataset.scene='theatre';
  layer.innerHTML=`<section class="act" data-bg="${bg}" aria-label="${chapter}"><div class="act-bg"></div><div class="act-shade"></div><div class="act-leaves" aria-hidden="true"><i></i><i></i><i></i><i></i></div><header class="act-header"><span class="next-seal">码上<br>清廉</span><span class="act-chapter">${chapter}</span><button class="next-facts" aria-label="史实与演绎说明">史</button></header><div class="act-note">场景、人物及对白为演绎</div><div class="act-world">${roles.map(role=>actor(role)).join('')}</div><div class="act-props"></div><div class="act-hint" aria-live="polite"></div><div class="act-dialog" hidden><div class="act-name"></div><p class="act-line"></p><div class="act-dialog-foot"><span>人物对白为创作演绎</span><button class="act-next" type="button">继续 <b>›</b></button></div></div><div class="act-options" hidden></div><div class="act-transition" aria-hidden="true"></div></section>`;
  const el=layer.querySelector('.act');el.querySelector('.next-facts').addEventListener('click',e=>{e.stopPropagation();showFacts()});
@@ -12,11 +13,30 @@ function create(layer,chapter,bg,roles,showFacts){
 }
 function actor(role){const map={horse:['xm-orange-idle.webp','小马翁'],wenweng:['wenweng-illustration-candidate.webp','文翁形象演绎'],merchant:['xiangshen-candidate.webp','虚构乡绅'],scholar:['scholar-candidate.webp','赴京学习者形象演绎'],student:['scholar-candidate.webp','学官学生形象演绎']};const [src,alt]=map[role];return `<div class="act-actor ${role}" data-role="${role}"><i class="act-shadow"></i><img class="act-portrait" src="assets/${src}" alt="${alt}">${role==='horse'?`<div class="act-horse-walk" aria-hidden="true">${frames}</div>`:''}</div>`}
 const clearFocus=a=>{a.world.classList.remove('has-speaker');a.world.querySelectorAll('.speaking').forEach(x=>x.classList.remove('speaking'))};
-function say(a,who,text,{label='继续',speaker=''}={}){a.name.textContent=who;a.line.textContent=text;a.next.innerHTML=label+' <b>›</b>';a.dialog.hidden=false;a.dialog.classList.remove('arrive');void a.dialog.offsetWidth;a.dialog.classList.add('arrive');const focus=!!speaker&&!!a.world.querySelector(`[data-role="${speaker}"]`);a.world.classList.toggle('has-speaker',focus);a.world.querySelectorAll('.act-actor').forEach(x=>x.classList.toggle('speaking',focus&&x.dataset.role===speaker));return new Promise(resolve=>{a.next.onclick=e=>{e.stopPropagation();a.next.onclick=null;a.dialog.hidden=true;clearFocus(a);resolve()}})}
-function choice(a,prompt,items){a.dialog.hidden=true;clearFocus(a);a.options.hidden=false;a.options.innerHTML=`<p>${prompt}</p><div>${items.map((x,i)=>`<button type="button" data-choice="${i}">${x}</button>`).join('')}</div>`;return new Promise(resolve=>a.options.querySelectorAll('button').forEach(btn=>btn.onclick=e=>{e.stopPropagation();a.options.hidden=true;resolve(Number(btn.dataset.choice))}))}
-function interact(a,prompt,html,setup){a.dialog.hidden=true;clearFocus(a);a.hint.textContent=prompt;a.hint.classList.add('visible');a.props.innerHTML=html;return new Promise(resolve=>setup(a.props,()=>{a.hint.classList.remove('visible');a.props.innerHTML='';resolve()}))}
-async function fade(a){let f=a.el.querySelector('.act-transition');f.classList.add('on');await wait(420)}
-async function actTwo({layer,showFacts,render}){
+function rawSay(a,who,text,{label='继续',speaker=''}={}){a.name.textContent=who;a.line.textContent=text;a.next.innerHTML=label+' <b>›</b>';a.dialog.hidden=false;a.dialog.classList.remove('arrive');void a.dialog.offsetWidth;a.dialog.classList.add('arrive');const focus=!!speaker&&!!a.world.querySelector(`[data-role="${speaker}"]`);a.world.classList.toggle('has-speaker',focus);a.world.querySelectorAll('.act-actor').forEach(x=>x.classList.toggle('speaking',focus&&x.dataset.role===speaker));return new Promise(resolve=>{a.next.onclick=e=>{e.stopPropagation();a.next.onclick=null;a.dialog.hidden=true;clearFocus(a);resolve()}})}
+function rawChoice(a,prompt,items){a.dialog.hidden=true;clearFocus(a);a.options.hidden=false;a.options.innerHTML=`<p>${prompt}</p><div>${items.map((x,i)=>`<button type="button" data-choice="${i}">${x}</button>`).join('')}</div>`;return new Promise(resolve=>a.options.querySelectorAll('button').forEach(btn=>btn.onclick=e=>{e.stopPropagation();a.options.hidden=true;resolve(Number(btn.dataset.choice))}))}
+function rawInteract(a,prompt,html,setup){a.dialog.hidden=true;clearFocus(a);a.hint.textContent=prompt;a.hint.classList.add('visible');a.props.innerHTML=html;return new Promise(resolve=>setup(a.props,()=>{a.hint.classList.remove('visible');a.props.innerHTML='';resolve()}))}
+async function fade(a){const run=activeRun;let f=a.el.querySelector('.act-transition');f.classList.add('on');if(run && run.index<run.target)return;window.WenwengNav?.suspend();await wait(420);checkRun(run)}
+/* Reconstruct each visited step by replaying the existing script without repeating prior interactions. */
+const RESTART=Symbol('story navigation restart');
+let activeRun=null;
+function checkRun(run){if(activeRun!==run)throw RESTART}
+async function launchAct(name,args,target=0,answers=[]){
+ const run={name,args,target,index:0,answers:answers.slice()};activeRun=run;window.WenwengNav?.suspend();
+ try{await ({actTwo:scriptActTwo,actThree:scriptActThree,actFive:scriptActFive})[name](args)}catch(error){if(error!==RESTART)throw error}
+}
+function checkpoint(){
+ const run=activeRun,index=run.index++;
+ if(index>=run.target)window.WenwengNav?.visit(run.name+':'+index,()=>launchAct(run.name,run.args,index,run.answers));
+ return {run,index,skipping:index<run.target};
+}
+async function say(a,who,text,options){const c=checkpoint();if(c.skipping)return;await rawSay(a,who,text,options);checkRun(c.run)}
+async function choice(a,prompt,items){const c=checkpoint();if(c.skipping)return c.run.answers[c.index]??0;const result=await rawChoice(a,prompt,items);checkRun(c.run);c.run.answers.length=c.index+1;c.run.answers[c.index]=result;return result}
+async function interact(a,prompt,html,setup){const c=checkpoint();if(c.skipping)return;await rawInteract(a,prompt,html,setup);checkRun(c.run)}
+function actTwo(args){return launchAct('actTwo',args)}
+function actThree(args){return launchAct('actThree',args)}
+function actFive(args){return launchAct('actFive',args)}
+async function scriptActTwo({layer,showFacts,render}){
  await window.WenwengAssets.ensure('bg-street.webp');window.WenwengAssets.warm('bg-office-v1.webp');window.WenwengAssets.warm('props-atlas-v1.webp');
  let a=create(layer,'第二幕 · 名额之问','street',['horse','wenweng','merchant'],showFacts);
  await say(a,'旁白','正说着，一位乡绅走上前，拿出一张价签。');
@@ -32,7 +52,7 @@ async function actTwo({layer,showFacts,render}){
  await say(a,'旁白','文翁兴学的实际做法，可以从接下来这份记录里看到。');
  await fade(a);await actThree({layer,showFacts,render});
 }
-async function actThree({layer,showFacts,render}){
+async function scriptActThree({layer,showFacts,render}){
  await window.WenwengAssets.ensure('bg-office-v1.webp');await window.WenwengAssets.ensure('props-atlas-v1.webp');window.WenwengAssets.warm('bg-road-v1.webp');
  let a=create(layer,'第三幕 · 节用送学','office',['horse','wenweng'],showFacts);
  await say(a,'旁白','郡府案上，摊着用度记录与送学的行装。');
@@ -48,9 +68,8 @@ async function actThree({layer,showFacts,render}){
  await say(road,'小马翁','原来读书，不只是找一条最快的路。',{speaker:'horse'});
  await fade(road);render('gameIntro');
 }
-async function actFive({layer,showFacts,render}){
- let creditsFile='credits-final.png';
- try{if(document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp'))creditsFile='credits-final-lossless.webp'}catch(_){}
+async function scriptActFive({layer,showFacts,render}){
+ let creditsFile='credits-crop-review.jpg';
  window.WenwengAssets.warm(creditsFile);
  await window.WenwengAssets.ensure('bg-road-v1.webp');window.WenwengAssets.warm('bg-classroom.webp');
  let a=create(layer,'第五幕 · 学成归来','road',['horse','scholar'],showFacts);a.el.classList.add('returning');
@@ -68,20 +87,24 @@ async function actFive({layer,showFacts,render}){
  await say(end,'《汉书·循吏传》','谨身帅先，居以廉平。',{label:'继续'});
  await say(end,'旁白','这是《汉书》对吴公、文翁等循吏的共同评价。');
  end.dialog.hidden=true;end.el.classList.add('finished');
- end.el.insertAdjacentHTML('beforeend',`<div class="act-final"><div class="final-seal">清风 · 育人</div><h2>石室兴学<br>廉平育人</h2><p>码上清廉，小故事悟大道理。</p><div><button type="button" data-final="credits">查看制作人员</button><button type="button" data-final="facts">史实与演绎</button></div></div>`);
+ const finalStep=checkpoint();
+ end.el.insertAdjacentHTML('beforeend',`<div class="act-final"><div class="final-seal">清风 · 育人</div><h2>石室兴学<br>廉平育人</h2><p>循廉平之道，兴育人之学。<br>让清廉的种子在校园生根，<br>让求知与责任相伴成长。</p><div><button type="button" data-final="credits">查看制作人员</button><button type="button" data-final="facts">史实与演绎</button></div></div>`);
  end.el.querySelector('[data-final=facts]').onclick=showFacts;
- end.el.querySelector('[data-final=credits]').onclick=async e=>{
-  const button=e.currentTarget;button.disabled=true;
+ async function showCredits(e){
+  const button=end.el.querySelector('[data-final=credits]');button.disabled=true;
   await window.WenwengAssets.ensure(creditsFile);
   button.disabled=false;
+  if(!end.el.isConnected)return;checkpoint();
   const credits=document.createElement('section');credits.className='credits-page';credits.setAttribute('aria-label','制作人员');
   const sound=document.getElementById('storySound');if(sound)sound.hidden=true;
-  credits.innerHTML=`<button type="button" class="credits-art" aria-label="放大查看制作人员名单"><img src="assets/${creditsFile}" alt="制作人员名单：文案、UI设计、指导老师，以及成都大学文学与新闻传播学院出品"></button><div class="credits-tip">点击图片放大或还原</div><div class="credits-actions"><button type="button" data-credits="again">重新体验</button><button type="button" data-credits="facts">史实与演绎</button></div>`;
+  credits.innerHTML=`<button type="button" class="credits-art" aria-label="放大查看制作人员名单"><span class="credits-sheet"><img src="assets/${creditsFile}" alt="" aria-hidden="true"><span class="credits-copy"><span class="credits-overline">码上清廉 · 文翁新学录</span><span class="credits-heading">制作人员</span><span class="credits-rule" aria-hidden="true"><i></i><b></b><i></i></span><span class="credits-roster"><span class="credits-row"><span class="credits-role">文案</span><span class="credits-names">祝涛　袁蕊　刘曌君<br>杨思雨　任茁文</span></span><span class="credits-row"><span class="credits-role">UI设计</span><span class="credits-names">丁文茜　方圣洁　李铭洋</span></span><span class="credits-row"><span class="credits-role">指导老师</span><span class="credits-names">李建峰　张映辉<br>陆烨　朱四同　黄可欣</span></span></span><span class="credits-producer"><span>出　品</span><strong>成都大学文学与新闻传播学院</strong></span></span></span></button><div class="credits-tip">点击名单放大或还原</div><div class="credits-actions"><button type="button" data-credits="again">重新体验</button><button type="button" data-credits="facts">史实与演绎</button></div>`;
   end.el.appendChild(credits);
-  const art=credits.querySelector('.credits-art');art.onclick=()=>{const zoom=art.classList.toggle('zoomed');art.setAttribute('aria-label',zoom?'还原制作人员名单':'放大查看制作人员名单');credits.querySelector('.credits-tip').textContent=zoom?'可上下左右滑动，点击图片还原':'点击图片放大或还原';if(zoom)art.scrollLeft=(art.scrollWidth-art.clientWidth)/2};
+  const art=credits.querySelector('.credits-art');art.onclick=()=>{const zoom=art.classList.toggle('zoomed');art.setAttribute('aria-label',zoom?'还原制作人员名单':'放大查看制作人员名单');credits.querySelector('.credits-tip').textContent=zoom?'可上下左右滑动，点击图片还原':'点击名单放大或还原';if(zoom)art.scrollLeft=(art.scrollWidth-art.clientWidth)/2};
   credits.querySelector('[data-credits=again]').onclick=()=>location.href=location.pathname;
   credits.querySelector('[data-credits=facts]').onclick=showFacts;
- };
+ }
+ end.el.querySelector('[data-final=credits]').onclick=showCredits;
+ if(finalStep.skipping)await showCredits();
 
 }
 window.WenwengTheatre={actTwo,actThree,actFive};
