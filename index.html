@@ -7,7 +7,7 @@
 <title>码上清廉 · 文翁新学录｜开场：石室门前</title>
 <link rel="preload" as="image" href="assets/bg-study.webp">
 <link rel="preload" as="image" href="assets/bg-street.webp">
-<link rel="stylesheet" href="style.css?v=name-20261124">
+<link rel="stylesheet" href="style.css?v=perf-20261128">
 <link rel="stylesheet" href="history.css?v=back-20261121b">
 </head>
 <body>
@@ -176,9 +176,30 @@
     <span>点击画面推进 · 右上角“史”查看史实说明</span>
   </aside>
 </div>
+<script>
+// A delayed or failed required script must not leave an unresponsive start button.
+(function(){
+ var button=document.getElementById('btnStart'),fallbackShown=false;
+ function retry(event){event.stopPropagation();location.reload()}
+ function restore(){
+  if(!fallbackShown || !window.WenwengCoverReady)return;
+  if(button.onclick===retry)button.onclick=null;
+  button.querySelector('span').textContent='翻开这一页';fallbackShown=false;
+ }
+ window.WenwengBootReady=restore;
+ window.addEventListener('load',restore);
+ setTimeout(function(){
+  if(window.WenwengCoverReady)return;
+  if(!button || document.getElementById('cover').hidden)return;
+  fallbackShown=true;button.disabled=false;
+  button.querySelector('span').textContent='点此重新加载';
+  button.onclick=retry;
+ },6000);
+})();
+</script>
 <script src="assets-ready.js?v=mobilefix2"></script>
 <script src="history.js?v=back-20261121"></script>
-<script src="app.js?v=quote-20261124"></script>
+<script src="app.js?v=perf-20261128"></script>
 <script src="theatre.js?v=name-20261124"></script>
 <script src="continuation.js?v=back-20261121"></script>
 </body>

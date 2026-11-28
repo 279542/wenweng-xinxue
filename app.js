@@ -213,7 +213,9 @@ async function cover(){
   if(!RM)setTimeout(()=>{if(!$('#cover').hidden)window.WenwengAssets.warm('intro-logo.gif')},1200);
   btn.disabled=false;ld.classList.add('done');
   window.WenwengNav?.visit('cover:cover',()=>{location.href=location.pathname});
-  await tapOn(btn);window.WenwengNav?.suspend();Snd.init();Snd.play('motif');
+  const startTap=tapOn(btn);
+  if(window.WenwengAssets && typeof window.WenwengAssets.ensure==='function' && typeof window.WenwengAssets.warm==='function'){window.WenwengCoverReady=true;window.WenwengBootReady?.()}
+  await startTap;window.WenwengNav?.suspend();Snd.init();Snd.play('motif');
   await window.WenwengAssets.ensure('bg-study.webp');
   window.WenwengAssets.warm('bg-enrollment-v2.webp');
   for(let i=1;i<=6;i++)window.WenwengAssets.warm(`xm-orange-walk-${String(i).padStart(2,'0')}.webp`);
@@ -222,6 +224,30 @@ async function cover(){
   cv.hidden=true;
   await playLogoIntro();
   await showEducationQuote();
+}
+
+// Preload the existing sad portrait without holding up reading or navigation.
+let sadPortraitPromise=null;
+function prepareSadPortrait(){
+ if(sadPortraitPromise)return sadPortraitPromise;
+ const promise=new Promise(resolve=>{
+  const img=new Image();let finished=false;
+  const done=ok=>{if(finished)return;finished=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(ok?img:null)};
+  const timer=setTimeout(()=>done(false),8000);
+  img.onload=()=>{if(!img.naturalWidth){done(false);return}if(img.decode)img.decode().then(()=>done(true)).catch(()=>done(false));else done(true)};
+  img.onerror=()=>done(false);img.src='assets/xm-orange-sad.webp';
+ });
+ sadPortraitPromise=promise;
+ promise.then(img=>{if(!img&&sadPortraitPromise===promise)sadPortraitPromise=null});
+ return promise;
+}
+function showSadPortrait(scene){
+ prepareSadPortrait().then(img=>{
+  if(!img||!scene.isConnected||scene.dataset.part!=='2')return;
+  const old=scene.querySelector('.memory-horse');if(!old)return;
+  img.className='memory-horse memory-horse-loaded';img.alt='小马翁';img.style.opacity='0';img.style.transition='opacity .2s ease';scene.appendChild(img);
+  requestAnimationFrame(()=>{if(!img.isConnected)return;img.style.opacity='1';setTimeout(()=>{if(img.isConnected)old.remove()},220)});
+ });
 }
 
 /* 回忆镜头三则 */
@@ -285,6 +311,7 @@ async function playShot(n){
 
 // 三个连续的回忆镜头：角色和环境保留在画面里，虚构经历只作为故事引子。
 async function playSevenDayMemory(){
+  prepareSadPortrait();
   await window.WenwengAssets.ensure('bg-enrollment-v2.webp');
   window.WenwengAssets.warm('bg-classroom-v2.webp');
   const scene=document.createElement('section');scene.className='memory-seven';
@@ -308,7 +335,7 @@ async function playSevenDayMemory(){
     if(i===1)await window.WenwengAssets.ensure('bg-classroom-v2.webp');
     scene.dataset.part=String(i);text.textContent=steps[i][0];btn.textContent=steps[i][1];
     window.WenwengDialogueReview?.begin('小马翁 · 回忆',steps[i][0]);
-    if(i===2){horse.src='assets/xm-orange-sad.webp';Snd.play('low')}
+    if(i===2){showSadPortrait(scene);Snd.play('low')}
     await tapOn(btn);
     window.WenwengDialogueReview?.end();
     if(i<2){Snd.play('page');await sleep(220)}
@@ -567,11 +594,11 @@ function startPrologueMachine(){
    posters.filter(p=>!s.done.includes(p.dataset.poster)).forEach(p=>{p.classList.add('is-hot');p.onclick=e=>{e.stopPropagation();Snd.play('tap');let n=p.dataset.poster;next(n==='1'?'memory0':'shot-before',{n})}});return;
   }
   if(s.phase.startsWith('memory')){
-   const i=Number(s.phase.slice(-1));window.WenwengAssets.warm('bg-enrollment-v2.webp');window.WenwengAssets.warm('bg-classroom-v2.webp');
+   const i=Number(s.phase.slice(-1));prepareSadPortrait();window.WenwengAssets.warm('bg-enrollment-v2.webp');window.WenwengAssets.warm('bg-classroom-v2.webp');
    const scene=document.createElement('section');scene.className='memory-seven';scene.setAttribute('aria-label','七日速成的虚构回忆');scene.dataset.part=String(i);
-   scene.innerHTML=`<div class="memory-bg"></div><div class="memory-shade"></div><div class="memory-heading"><small>序 · 上一世　／　虚构回忆</small><strong>七日速成</strong></div><div class="memory-poster"><b>七日速成</b><span>名师亲授 · 限时报名</span></div><div class="memory-days">课程进行中<br><b>第一天 → 第六天</b></div><div class="memory-notice"><b>停课告示</b><span>第七天，课堂空了。<br>承诺没有兑现。</span></div><img class="memory-horse" src="assets/${i===2?'xm-orange-sad.webp':'xm-orange-idle.webp'}" alt="小马翁"><div class="memory-dialog"><small>小马翁 · 回忆</small><p></p><button type="button"></button></div>`;
+   scene.innerHTML=`<div class="memory-bg"></div><div class="memory-shade"></div><div class="memory-heading"><small>序 · 上一世　／　虚构回忆</small><strong>七日速成</strong></div><div class="memory-poster"><b>七日速成</b><span>名师亲授 · 限时报名</span></div><div class="memory-days">课程进行中<br><b>第一天 → 第六天</b></div><div class="memory-notice"><b>停课告示</b><span>第七天，课堂空了。<br>承诺没有兑现。</span></div><img class="memory-horse" src="assets/xm-orange-idle.webp" alt="小马翁"><div class="memory-dialog"><small>小马翁 · 回忆</small><p></p><button type="button"></button></div>`;
    const steps=[['七天就能学会？听起来真有这么容易。','报名入学'],['一天又一天过去，我等着那条许诺的捷径。','走到第七天'],['人不见了，课也停了……原来我只顾着相信承诺。','回到书房']];
-   scene.querySelector('p').textContent=steps[i][0];const btn=scene.querySelector('button');btn.textContent=steps[i][1];stage.appendChild(scene);mark('shot-1');
+   scene.querySelector('p').textContent=steps[i][0];const btn=scene.querySelector('button');btn.textContent=steps[i][1];stage.appendChild(scene);if(i===2)showSadPortrait(scene);mark('shot-1');
    btn.onclick=e=>{e.stopPropagation();Snd.play('page');if(i<2)next('memory'+(i+1));else next('posters',{done:[...s.done,'1'],n:undefined})};return;
   }
   if(s.phase==='shot-before'||s.phase==='shot-after'){
